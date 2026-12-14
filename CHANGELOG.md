@@ -1,5 +1,18 @@
 # Zmiany
 
+## 0.3.3 (2026-12-14)
+
+- **Ścieżka z terminala otwiera plik tam, gdzie pracuje agent.** Kliknięta ścieżka względna
+  (np. `src/config/static.ts`) była liczona tylko od folderu projektu kafelka, więc plik agenta
+  pracującego w worktree kończył się błędem „No such file or directory”. Teraz desk szuka go
+  w folderze, w którym pracuje sesja, potem w projekcie kafelka, a na końcu w pozostałych
+  worktree repozytorium (wygrywa plik zmieniony najpóźniej). Działa w panelu i przy otwieraniu
+  poza desk.
+- **„Otwórz w edytorze” dla całego folderu.** Karta folderu w panelu plików ma nowy przycisk
+  obok „Pokaż w menedżerze plików”: otwiera folder jako projekt (`subl folder`, `code folder`)
+  w programie z Opcje → Terminal i linki → Edytor plików. Skrót, który otwiera tak projekt
+  aktywnego kafelka, ustawisz w Opcje → Skróty; domyślnie go nie ma.
+
 ## 0.3.2 (2026-12-09)
 
 Wydanie 0.3.1 nie zostało opublikowane (budowanie przerwano), więc jego zmiany wychodzą tutaj.
