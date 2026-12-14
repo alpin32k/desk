@@ -130,6 +130,25 @@ pub fn inside(root: &Path, rel: &str) -> Result<PathBuf, String> {
     }
 }
 
+/// The file a terminal named as `rel`: in the first of `roots` that has it (the folder
+/// the session works in, then the tile's project), else in the one of `work_trees` where
+/// it changed last. An agent that works in another git work tree of the project names its
+/// files from there, and they may exist nowhere else.
+pub fn locate(roots: &[&Path], work_trees: &[PathBuf], rel: &str) -> Result<PathBuf, String> {
+    let mut missing = None;
+    for root in roots {
+        match inside(root, rel) {
+            Ok(file) => return Ok(file),
+            Err(e) => missing = Some(e),
+        }
+    }
+    work_trees
+        .iter()
+        .filter_map(|tree| inside(tree, rel).ok())
+        .max_by_key(|file| file.metadata().and_then(|m| m.modified()).ok())
+        .ok_or_else(|| missing.unwrap_or_else(|| tr!(format!("nie ma pliku {rel}"), format!("no file {rel}"))))
+}
+
 /// `file` in a code editor (VS Code, Cursor, Zed or Sublime when installed),
 /// else in the system's default text editor. Never in the file's default
 /// app, which for a script would run it.
@@ -383,6 +402,39 @@ pub fn make_targets(makefile: &str) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn locates_a_named_file_where_the_session_works() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = |name: &str, files: &[&str]| {
+            let d = tmp.path().join(name);
+            for f in files {
+                std::fs::create_dir_all(d.join(f).parent().unwrap()).unwrap();
+                std::fs::write(d.join(f), name).unwrap();
+            }
+            std::fs::create_dir_all(&d).unwrap();
+            d.canonicalize().unwrap()
+        };
+        let project = dir("shop", &["src/both.ts", "src/project.ts"]);
+        let session = dir("session", &["src/both.ts"]);
+        let old = dir("old", &["src/cs/static.ts"]);
+        let new = dir("new", &["src/cs/static.ts", "src/both.ts"]);
+        let hour_ago = std::time::SystemTime::now() - std::time::Duration::from_secs(3600);
+        std::fs::File::options().write(true).open(old.join("src/cs/static.ts")).unwrap().set_modified(hour_ago).unwrap();
+        let roots = [session.as_path(), project.as_path()];
+        let trees = [project.clone(), old.clone(), new.clone()];
+        // Where the session is comes first, then the tile's project.
+        assert_eq!(locate(&roots, &trees, "src/both.ts").unwrap(), session.join("src/both.ts"));
+        assert_eq!(locate(&roots, &trees, "src/project.ts").unwrap(), project.join("src/project.ts"));
+        // A file of another work tree only: the one changed last.
+        assert_eq!(locate(&roots, &trees, "src/cs/static.ts").unwrap(), new.join("src/cs/static.ts"));
+        assert_eq!(locate(&roots, std::slice::from_ref(&old), "src/cs/static.ts").unwrap(), old.join("src/cs/static.ts"));
+        // Nowhere, or out of every folder: the project's own answer.
+        assert_eq!(locate(&roots, &trees, "src/none.ts").unwrap_err(), inside(&project, "src/none.ts").unwrap_err());
+        std::fs::write(tmp.path().join("outside.ts"), "").unwrap();
+        assert!(locate(&roots, &trees, "../outside.ts").is_err());
+        assert!(locate(&[tmp.path().join("gone").as_path(), project.as_path()], &[], "src/project.ts").is_ok());
+    }
 
     #[test]
     fn finds_scripts_with_the_projects_package_manager() {

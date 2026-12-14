@@ -65,6 +65,22 @@ fn read(dir: &Path, args: &[&str]) -> Option<String> {
     (code == 0).then_some(out)
 }
 
+/// The work trees of the repository `dir` is in, the main one included; none
+/// when `dir` is not in a repository.
+pub fn list(dir: &Path) -> Vec<PathBuf> {
+    read(dir, &["worktree", "list", "--porcelain"]).map(|out| parse_list(&out)).unwrap_or_default()
+}
+
+/// The folders in the output of `git worktree list --porcelain`; a bare
+/// repository has no files to look at.
+fn parse_list(out: &str) -> Vec<PathBuf> {
+    out.split("\n\n")
+        .filter(|entry| !entry.lines().any(|l| l == "bare"))
+        .filter_map(|entry| entry.lines().find_map(|l| l.strip_prefix("worktree ")))
+        .map(PathBuf::from)
+        .collect()
+}
+
 /// Base refs of a repository: local and remote `main`, `master`, `develop`.
 fn bases(work_tree: &Path) -> Vec<String> {
     let Some(out) = read(work_tree, &["for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes"]) else {
@@ -446,6 +462,25 @@ pub fn dir_size_skipping(path: &Path, skip: &[PathBuf], limit: Duration) -> Opti
 mod tests {
     use super::*;
     use std::fs;
+
+    #[test]
+    fn lists_the_work_trees_of_a_repository() {
+        let out = "worktree /p/shop\nHEAD 1\nbranch refs/heads/main\n\nworktree /p/shop.worktrees/czech language\nHEAD 2\ndetached\n\nworktree /p/bare.git\nbare\n";
+        assert_eq!(parse_list(out), [PathBuf::from("/p/shop"), PathBuf::from("/p/shop.worktrees/czech language")]);
+        assert!(parse_list("").is_empty());
+    }
+
+    #[test]
+    fn lists_work_trees_from_any_of_them() {
+        let (tmp, main) = repo_on("main");
+        let wt = tmp.path().join("wt");
+        git(&main, &["worktree", "add", "-q", "-b", "topic", wt.to_str().unwrap()]);
+        let both = [main.canonicalize().unwrap(), wt.canonicalize().unwrap()];
+        let canon = |dir: &Path| list(dir).iter().map(|p| p.canonicalize().unwrap()).collect::<Vec<_>>();
+        assert_eq!(canon(&main), both);
+        assert_eq!(canon(&wt), both);
+        assert!(list(tmp.path()).is_empty());
+    }
 
     pub(super) fn git(dir: &Path, args: &[&str]) -> String {
         let out = std::process::Command::new("git")

@@ -971,6 +971,18 @@ fn preview_file(
     preview::open(&handle, window.label(), &full.display().to_string(), bounds)
 }
 
+/// A relative path a tile's terminal shows, as the file it names: where the session
+/// works, in the project at `path`, or in another git work tree of it (project::locate).
+#[tauri::command(async)]
+fn session_file(app: State<'_, App>, slug: String, path: String, file: String) -> Result<String, String> {
+    let project = Path::new(&path);
+    let session = hooks::session_dir(&app.hooks.state_dir, &slug);
+    let roots: Vec<&Path> = session.as_deref().into_iter().chain([project]).collect();
+    // git is asked only when the file is in neither.
+    let found = project::locate(&roots, &[], &file).or_else(|_| project::locate(&roots, &worktrees::list(project), &file))?;
+    Ok(found.display().to_string())
+}
+
 #[tauri::command]
 fn run_targets(path: String) -> Vec<project::RunTarget> {
     project::run_targets(Path::new(&path))
@@ -1376,6 +1388,7 @@ pub fn run() {
             update_check,
             update_install,
             preview_file,
+            session_file,
             run_targets,
             git_switch,
             worktree_states,
