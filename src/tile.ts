@@ -12,7 +12,7 @@ import { WebglAddon } from "@xterm/addon-webgl";
 import { pinAtlasCanvas } from "./atlas-font";
 import { Terminal, type ITheme } from "@xterm/xterm";
 import "@xterm/xterm/css/xterm.css";
-import { linkClickMode, openOutside, preview, previewFile } from "./side";
+import { linkClickMode, openOutside, preview } from "./side";
 import { api, type HookState } from "./api";
 import { MouseHold, stripProbeReplies } from "./input";
 import { DEFAULT_THEME, terminalTheme, themeById } from "./themes";
@@ -299,14 +299,10 @@ export class Tile {
       const target = linkTarget(linkClickMode(), { alt: e.altKey, mod: PLATFORM === "mac" ? e.metaKey : e.ctrlKey });
       if (!target) return;
       const outside = target === "browser";
-      // A relative path (docs/plan.md) is a file of this tile's project.
-      const p = relative
-        ? outside
-          ? openOutside(`${this.path.replace(/[\\/]+$/, "")}/${uri}`)
-          : previewFile(this.path, uri)
-        : outside
-          ? openOutside(uri)
-          : preview(uri);
+      const open = (link: string) => (outside ? openOutside(link) : preview(link));
+      // A relative path (docs/plan.md) is a file of the folder the agent works in:
+      // this tile's project, or a git work tree of it the agent moved to.
+      const p = relative ? api.sessionFile(this.slug, this.path, uri).then(open) : open(uri);
       p.catch((err) => this.term.write(`\r\n\x1b[33m${err}\x1b[0m\r\n`));
     };
     // Hyperlinks a program sends (OSC 8) follow the same setting, web

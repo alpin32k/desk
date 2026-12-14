@@ -36,6 +36,7 @@ const COMMANDS: &[&str] = &[
     "update_check",
     "update_install",
     "preview_file",
+    "session_file",
     "run_targets",
     "git_switch",
     "worktree_states",

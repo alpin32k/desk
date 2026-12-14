@@ -866,6 +866,8 @@ export const api = {
   projectDir: (path: string, rel: string) => invoke<string[]>("project_dir", { path, rel }),
   previewFile: (path: string, file: string, bounds: PreviewBounds) =>
     invoke<string>("preview_file", { path, file, bounds }),
+  /** The file a relative path in the terminal of session `slug` names: where the agent works, in the project at `path`, or in another git work tree of it. */
+  sessionFile: (slug: string, path: string, file: string) => invoke<string>("session_file", { slug, path, file }),
   runTargets: (path: string) => invoke<RunTarget[]>("run_targets", { path }),
   listAgents: () => invoke<AgentInfo[]>("list_agents"),
   createProject: (parent: string, name: string, git: boolean) =>

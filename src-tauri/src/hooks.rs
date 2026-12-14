@@ -215,6 +215,15 @@ pub fn last_conversation(state_dir: &Path, slug: &str) -> Option<String> {
     (crate::conversations::is_session_id(id) && Path::new(transcript).is_file()).then(|| id.to_string())
 }
 
+/// The folder Claude Code works in, as session `slug` reported it last. Not always the
+/// tile's project: a session moved to a git work tree reports that folder.
+pub fn session_dir(state_dir: &Path, slug: &str) -> Option<PathBuf> {
+    let text = std::fs::read_to_string(state_dir.join(format!("{slug}.json"))).ok()?;
+    let r: Record = serde_json::from_str(text.trim()).ok()?;
+    let dir = r.payload.get("cwd")?.as_str()?;
+    (!dir.is_empty()).then(|| PathBuf::from(dir))
+}
+
 /// `state/<slug>.json` -> slug; temp files (leading dot) are ignored.
 pub fn state_slug(path: &Path) -> Option<String> {
     if path.extension()? != "json" {
@@ -348,6 +357,17 @@ pub fn record(dir: &Path, slug: &str, event: &str, payload: &str, ts: u64) -> st
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reads_the_folder_a_session_works_in() {
+        let tmp = tempfile::tempdir().unwrap();
+        let d = tmp.path();
+        std::fs::write(d.join("a.json"), r#"{"event":"Stop","ts":1,"payload":{"cwd":"/p/.claude/worktrees/x"}}"#).unwrap();
+        std::fs::write(d.join("b.json"), r#"{"event":"Stop","ts":1,"payload":null}"#).unwrap();
+        assert_eq!(session_dir(d, "a"), Some(PathBuf::from("/p/.claude/worktrees/x")));
+        assert_eq!(session_dir(d, "b"), None);
+        assert_eq!(session_dir(d, "missing"), None);
+    }
 
     #[test]
     fn the_prompt_and_the_transcript_come_with_a_typed_prompt() {

@@ -46,6 +46,7 @@
     "allow-update-check",
     "allow-update-install",
     "allow-preview-file",
+    "allow-session-file",
     "allow-run-targets",
     "allow-git-switch",
     "allow-worktree-states",

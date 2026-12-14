@@ -82,11 +82,6 @@ export function preview(link: string): Promise<void> {
   return current ? current.open(link) : Promise.reject(t("side.notReady"));
 }
 
-/** A project file in the panel (⌘F, ⌥↵). */
-export function previewFile(path: string, file: string): Promise<void> {
-  return current ? current.open(file, path) : Promise.reject(t("side.notReady"));
-}
-
 /** A link outside desk: a web page in Brave / Chrome (Options), a file in its default app. */
 export function openOutside(link: string): Promise<void> {
   return api.openExternal(link, current?.browserPref());

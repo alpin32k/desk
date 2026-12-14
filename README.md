@@ -59,7 +59,7 @@ Okno nie wywołuje żadnych modeli. Limity planu czyta z plików, które agenci 
 
 ⌘W otwiera panel obok terminali. Kliknięty link (strona, `localhost`, plik) otwiera się w nim, a ⌥-klik
 w przeglądarce. W Opcjach (Terminal i linki) można to odwrócić albo wyłączyć zwykły klik: wtedy link
-otwiera dopiero ⌘-klik (panel) lub ⌥-klik (przeglądarka). Klikalne są też ścieżki względne, np. `docs/plan.md`, liczone od folderu projektu kafelka.
+otwiera dopiero ⌘-klik (panel) lub ⌥-klik (przeglądarka). Klikalne są też ścieżki względne, np. `docs/plan.md`, liczone od folderu, w którym pracuje agent, a potem od folderu projektu kafelka; pliku, którego tam nie ma, desk szuka w pozostałych worktree repozytorium (wygrywa zmieniony najpóźniej).
 
 - **Pokazuje** strony, obrazki, PDF, Markdown z diagramami mermaid, pliki `.mmd`, JSON, CSV i TSV jako
   tabelę oraz kod i tekst.
